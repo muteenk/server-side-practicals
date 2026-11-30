@@ -222,13 +222,14 @@ class ServerHandler implements HttpHandler {
     @Override 
     public void handle(HttpExchange exchange) throws IOException {
         String rawPath = exchange.getRequestURI().getRawPath();
+        String rawQueryParams = exchange.getRequestURI().getRawQuery();
         String requestMethod = exchange.getRequestMethod();
         Headers requestHeaders = exchange.getRequestHeaders();
         boolean headersSent = false;
 
         try {
             byte[] requestBody = exchange.getRequestBody().readAllBytes();
-            String urlString = getConsistentURL(requestHeaders) + rawPath;
+            String urlString = getConsistentURL(requestHeaders) + rawPath + (rawQueryParams != null ? "?" + rawQueryParams : "");
 
             HttpRequest request = buildRequest(urlString, requestMethod, requestBody, requestHeaders);
             HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
