@@ -242,7 +242,8 @@ class ServerHandler implements HttpHandler {
 
         try {
             byte[] requestBody = exchange.getRequestBody().readAllBytes();
-            String urlString = getConsistentURL(requestHeaders) + rawPath + (rawQueryParams != null ? "?" + rawQueryParams : "");
+            String upstream = getConsistentURL(requestHeaders);
+            String urlString = upstream + rawPath + (rawQueryParams != null ? "?" + rawQueryParams : "");
 
             HttpRequest request = buildRequest(urlString, requestMethod, requestBody, requestHeaders);
             HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
@@ -250,6 +251,7 @@ class ServerHandler implements HttpHandler {
             logger.log(Level.INFO, () -> ">> [" + response.statusCode() + "]  |  " + urlString);
 
             translateHeaders(response.headers(), exchange.getResponseHeaders());
+            exchange.getResponseHeaders().set("X-Upstream", upstream); // lets benchmark clients see routing
             byte[] body = response.body() != null ? response.body() : new byte[0];
             long responseLength = body.length == 0 ? -1 : body.length;
 

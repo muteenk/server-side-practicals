@@ -1,6 +1,6 @@
 from typing import Annotated
 import uuid
-from fastapi import Depends, FastAPI, HTTPException, Header, status
+from fastapi import Depends, FastAPI, HTTPException, Header, Response, status
 from pydantic import BaseModel
 from uuid import UUID, uuid4
 
@@ -66,14 +66,15 @@ def _response_payload(*, detail = None, data = None):
 @app.get("/users/profile")
 def get_user(
     x_user_id: Annotated[UUID | None, Header()],
-    db: Annotated[Session, Depends(get_db)]
+    db: Annotated[Session, Depends(get_db)],
+    response: Response,
 ):
     _header_check(x_user_id)
     user: UserProfile | None = None
     user = mem.get(x_user_id, None)
 
     if user:
-        print("CACHE HIT !")
+        response.headers["X-Cache"] = "HIT"
         return _response_payload(detail="User fetched !", data=user)
 
 
@@ -84,7 +85,7 @@ def get_user(
             status.HTTP_404_NOT_FOUND,
             "User doesn't exist !"
         )
-    print("CACHE MISS !")
+    response.headers["X-Cache"] = "MISS"
     mem[user.uuid] = user
     return _response_payload(detail="User fetched !", data=user)
     
