@@ -365,23 +365,31 @@ class ReverseProxy {
         }
     }
 
-    private void cli() {
-        Scanner scanner = new Scanner(System.in);
+    private void cli (Scanner scanner) {
         while (true) {
             System.out.print(">>> ");
             String cmd = scanner.nextLine();
             if (cmd.startsWith("ADD")) addServer(cmd.substring(4));
+            else if (cmd.startsWith("REM")) removeServer(cmd.substring(4));
             else logger.log(Level.INFO, "Illegal Command");
             scanner.nextLine();
         }
+        
     }
 
     void main(String[] args) {
-        argParse(args);
-        lb = new MiniLoadBalancer(SERVERS);
-        sh = new ConsistentHashing(SERVERS);
-        Thread t = new Thread(() -> cli());
-        t.start();
-        this.listen();
+        try {
+            argParse(args);
+            lb = new MiniLoadBalancer(SERVERS);
+            sh = new ConsistentHashing(SERVERS);
+            Scanner scanner = new Scanner(System.in);
+            Thread t = new Thread(() -> cli(scanner));
+            t.start();
+            this.listen();
+            t.join();
+            scanner.close();
+        } catch (Exception ex) {
+            throw new RuntimeException("Interrupted: " + ex.getMessage());
+        } 
     }
 }
