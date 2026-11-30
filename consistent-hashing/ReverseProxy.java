@@ -58,6 +58,7 @@ class Hashing {
 abstract class ServerHashing {
     abstract String getServer(String sessionAffinity);
     abstract void addServer(String url);
+    abstract void removeServer(String url);
 }
 
 
@@ -88,6 +89,14 @@ class ConsistentHashing extends ServerHashing{
         }
     }
 
+    public void removeServer(String url) {
+        for (int i = 0; i < VIRTUAL_NODES; i++) {
+            BigInteger hashIdx = hashing.hashSHA256(url + "#" + i);
+            if (hashRing.containsKey(hashIdx)) continue;
+            hashRing.remove(hashIdx);
+        }
+    }
+
     public String getServer(String sessionAffinity) {
         if (hashRing.isEmpty()) throw new IllegalStateException("Hash ring is empty");
         BigInteger hashIdx = hashing.hashSHA256(sessionAffinity);
@@ -114,8 +123,8 @@ class ModuloHashing extends ServerHashing {
         servers.add(serverURL);
     }
 
-    public void removeServer() {
-        servers.removeLast();
+    public void removeServer(String url) {
+        servers.remove(url);
     }
 
     public String getServer(String sessionAffinity) {
@@ -138,6 +147,10 @@ class MiniLoadBalancer {
 
     public void addServer(String url) {
         servers.add(url);
+    }
+
+    public void removeServer(String url) {
+        servers.remove(url);
     }
 
     public String getNextURL() {
@@ -329,7 +342,14 @@ class ReverseProxy {
     }
 
     private void removeServer(String url) {
-
+        if (!isValidURL(url)) {
+            logger.log(Level.SEVERE, () -> "Invalid URL provided: " + url);
+            return;
+        }
+        SERVERS.remove(url);
+        lb.removeServer(url);
+        sh.removeServer(url);
+        logger.log(Level.INFO, () -> "Server '" + url + "' removed");
     }
 
     public void listen() {
